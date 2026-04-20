@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Hero: The Grand Review</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial Rounded MT Bold', sans-serif;
+            overflow: hidden;
+            background: #87CEEB;
+        }
+
+        /* Animated Background */
+        .city-background {
+            position: absolute;
+            width: 100%;
+            height: 70vh;
+            background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
+            z-index: -2;
+        }
+
+        .skyline {
+            position: absolute;
+            bottom: 30vh;
+            width: 200%;
+            height: 150px;
+            background-image: url('https://img.icons8.com/ios-filled/100/city.png');
+            background-repeat: repeat-x;
+            opacity: 0.15;
+            animation: moveCity 60s linear infinite;
+        }
+
+        .road {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30vh;
+            background: #444;
+            border-top: 10px solid #666;
+        }
+
+        .road-line {
+            width: 100%;
+            height: 8px;
+            border-top: 8px dashed white;
+            position: absolute;
+            top: 50%;
+        }
+
+        /* Vehicle Animation */
+        #vehicle-container {
+            position: absolute;
+            bottom: 32vh; 
+            left: -300px;
+            transition: left 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .vehicle-img { width: 180px; filter: drop-shadow(5px 5px 0px rgba(0,0,0,0.1)); }
+
+        .vehicle-name-label {
+            background: #333; color: white; padding: 5px 20px;
+            border-radius: 15px; font-size: 24px; margin-top: 10px;
+            border: 3px solid white; text-transform: uppercase;
+        }
+
+        /* UI */
+        .ui-panel { position: absolute; top: 20px; width: 100%; text-align: center; }
+        #status-bubble {
+            background: white; padding: 15px 30px; border-radius: 50px;
+            font-size: 24px; display: inline-block; box-shadow: 0 8px 0 #ddd;
+            border: 4px solid #FFD700;
+        }
+
+        .controls {
+            position: absolute; bottom: 20px; width: 100%;
+            display: flex; justify-content: center; gap: 30px;
+        }
+
+        .game-btn {
+            background: white; border: 6px solid #333; border-radius: 25px;
+            padding: 15px 40px; cursor: pointer; transition: transform 0.1s;
+            display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 10px 0 #333;
+        }
+
+        .game-btn img { width: 60px; }
+        #btn-public { background: #FFD700; } 
+        #btn-private { background: #FF5252; color: white; }
+        .game-btn:active { transform: translateY(8px); box-shadow: 0 2px 0 #333; }
+
+        /* Review Screen */
+        #review-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95); display: none;
+            flex-direction: column; align-items: center; padding-top: 50px; z-index: 100;
+        }
+
+        .review-container { display: flex; gap: 20px; width: 90%; justify-content: center; }
+        .review-box {
+            flex: 1; border: 8px solid #333; border-radius: 30px;
+            padding: 20px; min-height: 400px; display: flex; flex-wrap: wrap; gap: 10px;
+            justify-content: center; align-content: flex-start;
+        }
+        .review-box h2 { width: 100%; text-align: center; margin-top: 0; }
+        .public-box { background: #fff9c4; border-color: #fbc02d; }
+        .private-box { background: #ffecb3; border-color: #f57c00; }
+        .small-icon { width: 60px; height: 60px; }
+
+        @keyframes moveCity { from { background-position: 0 0; } to { background-position: -1000px 0; } }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-15px); } 75% { transform: translateX(15px); } }
+    </style>
+</head>
+<body>
+
+    <div class="city-background"><div class="skyline"></div></div>
+
+    <div class="ui-panel">
+        <div id="status-bubble">Help the City!</div>
+    </div>
+
+    <div id="vehicle-container">
+        <img id="vehicle-img" src="" class="vehicle-img">
+        <div id="vehicle-name" class="vehicle-name-label">NAME</div>
+    </div>
+
+    <div class="road"><div class="road-line"></div></div>
+
+    <div class="controls" id="game-controls">
+        <button id="btn-private" class="game-btn" onclick="checkAnswer('private')">
+            <img src="https://img.icons8.com/fluency/96/car.png">
+            <span>PRIVATE</span>
+        </button>
+        <button id="btn-public" class="game-btn" onclick="checkAnswer('public')">
+            <img src="https://img.icons8.com/fluency/96/bus.png">
+            <span>PUBLIC</span>
+        </button>
+    </div>
+
+    <div id="review-screen">
+        <h1>Amazing Job, City Hero! 🏆</h1>
+        <p>Look at all the ways people move!</p>
+        <div class="review-container">
+            <div class="review-box public-box" id="review-public">
+                <h2>PUBLIC (Shared) 🚌</h2>
+            </div>
+            <div class="review-box private-box" id="review-private">
+                <h2>PRIVATE (Family) 🚗</h2>
+            </div>
+        </div>
+        <button onclick="location.reload()" style="margin-top:20px; padding:15px 30px; font-size:20px; border-radius:20px; cursor:pointer;">Play Again!</button>
+    </div>
+
+    <script>
+        const allVehicles = [
+            { img: 'https://img.icons8.com/fluency/240/bus.png', name: 'Bus', type: 'public' },
+            { img: 'https://img.icons8.com/fluency/240/car.png', name: 'Family Car', type: 'private' },
+            { img: 'https://img.icons8.com/fluency/240/train.png', name: 'Train', type: 'public' },
+            { img: 'https://img.icons8.com/fluency/240/bicycle.png', name: 'Bike', type: 'private' },
+            { img: 'https://img.icons8.com/fluency/240/double-decker-bus.png', name: 'Double Bus', type: 'public' },
+            { img: 'https://img.icons8.com/fluency/240/motorcycle.png', name: 'Motorcycle', type: 'private' },
+            { img: 'https://img.icons8.com/fluency/240/tram.png', name: 'Tram', type: 'public' },
+            { img: 'https://img.icons8.com/fluency/240/scooter.png', name: 'Kick Scooter', type: 'private' },
+            { img: 'https://img.icons8.com/fluency/240/subway.png', name: 'Metro', type: 'public' },
+            { img: 'https://img.icons8.com/fluency/240/van.png', name: 'Minivan', type: 'private' },
+            { img: 'https://img.icons8.com/fluency/240/ferry.png', name: 'City Ferry', type: 'public' },
+            { img: 'https://img.icons8.com/fluency/240/fiat-500.png', name: 'Small Car', type: 'private' }
+        ];
+
+        // Shuffle function to make the order different every time
+        let gameQueue = [...allVehicles].sort(() => Math.random() - 0.5);
+        let currentVehicle = null;
+
+        const container = document.getElementById('vehicle-container');
+        const imgEl = document.getElementById('vehicle-img');
+        const nameEl = document.getElementById('vehicle-name');
+        const bubble = document.getElementById('status-bubble');
+
+        function spawn() {
+            if (gameQueue.length === 0) {
+                showReview();
+                return;
+            }
+            currentVehicle = gameQueue.shift();
+            imgEl.src = currentVehicle.img;
+            nameEl.innerText = currentVehicle.name;
+            
+            container.style.transition = "left 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+            container.style.left = "calc(50% - 100px)";
+            bubble.innerText = "Is the " + currentVehicle.name + " Public or Private?";
+        }
+
+        function checkAnswer(choice) {
+            if (!currentVehicle) return;
+
+            if (choice === currentVehicle.type) {
+                // Add to review box
+                const reviewBox = document.getElementById('review-' + currentVehicle.type);
+                const miniIcon = document.createElement('img');
+                miniIcon.src = currentVehicle.img;
+                miniIcon.className = 'small-icon';
+                reviewBox.appendChild(miniIcon);
+
+                // Success Animation
+                bubble.innerText = "Correct! 🌟";
+                container.style.transition = "left 0.6s ease-in";
+                container.style.left = "120%";
+                
+                currentVehicle = null;
+                setTimeout(spawn, 1200);
+            } else {
+                bubble.innerText = "Try again! 🛑";
+                container.classList.add('shake');
+                setTimeout(() => container.classList.remove('shake'), 500);
+            }
+        }
+
+        function showReview() {
+            document.getElementById('game-controls').style.display = 'none';
+            document.getElementById('vehicle-container').style.display = 'none';
+            document.getElementById('review-screen').style.display = 'flex';
+        }
+
+        window.onload = spawn;
+    </script>
+</body>
+</html>
